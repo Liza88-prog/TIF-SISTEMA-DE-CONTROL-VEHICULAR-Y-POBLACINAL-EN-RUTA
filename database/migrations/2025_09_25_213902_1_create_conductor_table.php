@@ -9,9 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('conductor', function (Blueprint $table) {
-            $table->engine = 'InnoDB'; // 🔹 Forzar InnoDB
-            $table->id(); // bigIncrements()
-            
+            $table->id();
+
             $table->string('dni_conductor')->unique();
             $table->string('nombre_apellido');
             $table->string('domicilio')->nullable();
@@ -25,6 +24,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('conductores');
+        Schema::dropIfExists('conductor');
     }
 };

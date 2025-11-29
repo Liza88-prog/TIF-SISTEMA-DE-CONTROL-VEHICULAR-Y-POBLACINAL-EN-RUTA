@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class PersonalControl extends Model
 {
@@ -16,36 +16,33 @@ class PersonalControl extends Model
         'lejago_personal',
         'dni',
         'jerarquia',
-        'rol_en_control',
+        'cargo_id',
         'movil',
-        'user_id',
         'fecha_control',
         'hora_inicio',
         'hora_fin',
         'lugar',
         'ruta',
+        'user_id',
     ];
 
-    // 🔁 Relaciones
-    public function productividades()
+    public function cargo()
     {
-        return $this->hasMany(Productividad::class, 'personal_control_id');
+        return $this->belongsTo(CargoPolicial::class, 'cargo_id');
     }
 
-    public function rol()
-{
-    return $this->belongsTo(Rol::class, 'rol_id');
-}
+    public function usuario()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
- // 🆕 Un personal puede controlar muchos vehículos
     public function vehiculos()
     {
         return $this->hasMany(Vehiculo::class, 'personal_control_id');
     }
 
-    public function user()
+    public function productividad()
     {
-        // Asumiendo que 'user_id' es la clave foránea en PersonalControl
-        return $this->belongsTo(User::class, 'user_id'); 
+        return $this->hasMany(Productividad::class, 'personal_control_id');
     }
 }

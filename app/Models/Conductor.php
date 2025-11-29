@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Conductor extends Model
 {
@@ -17,21 +17,16 @@ class Conductor extends Model
         'domicilio',
         'categoria_carnet',
         'tipo_conductor',
-        'destino'
+        'destino',
     ];
 
-    /**
-     *  Relación: un conductor tiene muchos acompañantes
-     */
     public function acompaniante()
     {
         return $this->hasMany(Acompaniante::class, 'conductor_id');
     }
 
-    public function vehiculo()
+    public function vehiculos()
     {
-        return $this->hasOne(Vehiculo::class, 'conductor_id');
+        return $this->hasMany(Vehiculo::class, 'conductor_id');
     }
-
-
 }

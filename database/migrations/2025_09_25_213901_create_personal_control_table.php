@@ -6,31 +6,33 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('personal_control', function (Blueprint $table) {
             $table->id();
-            $table->string('nombre_apellido');             // Nombre y apellido
-            $table->string('lejago_personal')->unique(); // Legajo personal
-            $table->string('dni')->unique();               // DNI
-            $table->string('jerarquia')->nullable();       // Jerarquía del agente
-            $table->string('rol_en_control')->nullable();  // Rol en el control
-            $table->enum('rol_id', ['chofer', 'escopetero', 'planillero', 'encargado']); // Rol del personal en el control
-            $table->date('fecha_control');                 // Fecha del control
-            $table->time( 'hora_inicio');
-            $table->time('hora_fin');      // Horario del control
-            $table->string('lugar');                       // Lugar del control
-            $table->string('ruta')->nullable();            // Ruta o archivo asociado
-            $table->timestamps();                          // created_at y updated_at
+
+            $table->string('nombre_apellido');
+            $table->string('lejago_personal')->unique();
+            $table->string('dni')->unique();
+            $table->string('jerarquia')->nullable();
+
+            // Normalización del ENUM gigante
+            $table->foreignId('cargo_id')->nullable()->constrained('cargos_policiales')->nullOnDelete();
+
+            $table->string('movil')->nullable();
+
+            $table->date('fecha_control');
+            $table->time('hora_inicio');
+            $table->time('hora_fin');
+            $table->string('lugar');
+            $table->string('ruta')->nullable();
+
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+
+            $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('personal_control');

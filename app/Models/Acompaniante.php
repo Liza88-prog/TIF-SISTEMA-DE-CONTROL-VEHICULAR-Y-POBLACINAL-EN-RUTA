@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Acompaniante extends Model
 {
@@ -12,20 +12,15 @@ class Acompaniante extends Model
     protected $table = 'acompaniante';
 
     protected $fillable = [
-        'Dni_acompañante',
-        'Nombre_apellido',
-        'Domicilio',
-        'Tipo_acompañante',
-        'conductor_id'
+        'dni_acompaniante',
+        'nombre_apellido',
+        'domicilio',
+        'tipo_acompaniante',
+        'conductor_id',
     ];
 
-   /**
-     * 🔹 Relación: un acompañante pertenece a un conductor
-     */
     public function conductor()
     {
         return $this->belongsTo(Conductor::class, 'conductor_id');
     }
-
-
 }
