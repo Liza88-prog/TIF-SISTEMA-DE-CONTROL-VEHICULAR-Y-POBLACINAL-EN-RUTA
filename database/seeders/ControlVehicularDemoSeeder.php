@@ -7,13 +7,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 use App\Models\User;
-use App\Models\PersonalControl;
+use App\Models\CargoPolicial;
+use App\Models\Personal;
+use App\Models\ControlPolicial;
+use App\Models\ControlPersonal;
 use App\Models\Conductor;
 use App\Models\Acompaniante;
 use App\Models\Vehiculo;
 use App\Models\Novedad;
 use App\Models\Productividad;
-use App\Models\CargoPolicial;
 
 use Faker\Factory as Faker;
 
@@ -26,178 +28,249 @@ class ControlVehicularDemoSeeder extends Seeder
             $faker = Faker::create('es_AR');
 
             // ============================================================
-            // 1️⃣ USUARIOS BASE
+            // 1️⃣ USUARIOS BASE (NO TOCAR)
             // ============================================================
-
-            $usuariosBase = [
-                [
-                    'name' => 'Administrador General',
-                    'email' => 'admin@controlvehicular.test',
-                    'role' => 'ADMINISTRADOR',
-                ],
-                [
-                    'name' => 'Carlos Operador',
-                    'email' => 'operador@controlvehicular.test',
-                    'role' => 'CONTROL',
-                ],
+            $usuarios = [
+                ['SUPERUSUARIO', 'super@demo.com'],
+                ['ADMINISTRADOR', 'admin@demo.com'],
+                ['OPERADOR', 'operador@demo.com'],
             ];
 
-            foreach ($usuariosBase as $data) {
+            foreach ($usuarios as [$rol, $email]) {
+
                 $user = User::firstOrCreate(
-                    ['email' => $data['email']],
+                    ['email' => $email],
                     [
-                        'name' => $data['name'],
+                        'name'     => ucfirst(strtolower($rol)),
                         'password' => Hash::make('password123'),
+                        'role_id'  => match ($rol) {
+                            'SUPERUSUARIO' => 1,
+                            'ADMINISTRADOR' => 2,
+                            'OPERADOR' => 3,
+                        }
                     ]
                 );
 
-                $user->assignRole($data['role']);
-                $user->role_id = $data['role'] === 'ADMINISTRADOR' ? 1 : 2;
-                $user->save();
+                $user->assignRole($rol);
             }
 
-            // ============================================================
-            // 2️⃣ CARGOS POLICIALES (NORMALIZADOS)
-            // ============================================================
+            $adminUser    = User::where('role_id', 2)->first();
 
-            $cargos = [
-                'CHOFER', 'ESCOPETERO', 'OPERADOR', 'ENCARGADO', 'PLANILLERO',
-                'CHOFER/ESCOPETERO', 'CHOFER/OPERADOR', 'CHOFER/PLANILLERO',
-                'ESCOPETERO/OPERADOR', 'PLANILLERO/OPERADOR'
-            ];
-
-            foreach ($cargos as $cargo) {
+            // ============================================================
+            // 2️⃣ CARGOS POLICIALES
+            // ============================================================
+            $cargos = ['Chofer', 'Escopetero', 'Operador', 'Encargado', 'Planillero'];
+            foreach ($cargos as $cargo)
                 CargoPolicial::firstOrCreate(['nombre' => $cargo]);
-            }
+
+            $cargoOperador = CargoPolicial::where('nombre', 'Operador')->first()->id;
 
             // ============================================================
-            // 3️⃣ PERSONAL DE CONTROL
+            // 3️⃣ PERSONAL – 15 POLICÍAS
             // ============================================================
-
             $personal = collect();
 
-            for ($i = 1; $i <= 5; $i++) {
-                $nombre = $faker->firstName();
-                $apellido = $faker->lastName();
+            for ($i = 1; $i <= 15; $i++) {
 
-                $pc = PersonalControl::create([
-                    'nombre_apellido' => "$nombre $apellido",
-                    'lejago_personal' => $faker->unique()->numerify('#####'),
-                    'dni' => $faker->unique()->numerify('########'),
-                    'jerarquia' => $faker->randomElement(['CABO', 'CABO 1°', 'SARGENTO']),
-                    'cargo_id' => CargoPolicial::inRandomOrder()->first()->id,
-                    'movil' => $faker->randomElement([null, 'Ford Ranger 4x4', 'Toyota Hilux']),
-                    'fecha_control' => now()->format('Y-m-d'),
-                    'hora_inicio' => '08:00:00',
-                    'hora_fin' => '12:00:00',
-                    'lugar' => 'Formosa Capital',
-                    'ruta' => $faker->randomElement(['RN 11', 'RP 2', 'Sin ruta']),
-                    'user_id' => User::role('CONTROL')->inRandomOrder()->first()->id ?? null,
+                $p = Personal::create([
+                    'nombre_apellido' => $faker->name(),
+                    'legajo'          => $faker->unique()->numerify('#####'),
+                    'dni'             => $faker->unique()->numerify('########'),
+                    'jerarquia'       => $faker->randomElement(['CABO', 'CABO 1°', 'SARGENTO', 'OFICIAL']),
+                    'cargo_id'        => CargoPolicial::inRandomOrder()->first()->id,
+                    'movil'           => $faker->randomElement([null, 'Ford Ranger', 'Hilux', 'Amarok']),
+                    'user_id'         => null,
                 ]);
 
-                $personal->push($pc);
+                $personal->push($p);
             }
 
             // ============================================================
-            // 4️⃣ CONDUCTORES + ACOMPAÑANTES
+            // 4️⃣ CREAR MÁS ADMINISTRADORES Y OPERADORES
             // ============================================================
+            // Administradores (2)
+            foreach ($personal->shuffle()->take(2) as $pa) {
+                $u = User::create([
+                    'name'     => $pa->nombre_apellido,
+                    'email'    => strtolower(str_replace(' ', '.', $pa->nombre_apellido)) . '@admin.demo',
+                    'password' => Hash::make('password123'),
+                    'role_id'  => 2,
+                ]);
+                $u->assignRole('ADMINISTRADOR');
+                $pa->update(['user_id' => $u->id]);
+            }
 
-            $conductores = collect();
+            // Operadores (4)
+            foreach ($personal->shuffle()->take(4) as $po) {
+                $u = User::create([
+                    'name'     => $po->nombre_apellido,
+                    'email'    => strtolower(str_replace(' ', '.', $po->nombre_apellido)) . '@operador.demo',
+                    'password' => Hash::make('password123'),
+                    'role_id'  => 3,
+                ]);
+                $u->assignRole('OPERADOR');
+                $po->update(['user_id' => $u->id]);
+            }
 
-            for ($i = 1; $i <= 10; $i++) {
-                $c = Conductor::create([
-                    'dni_conductor' => $faker->unique()->numerify('########'),
-                    'nombre_apellido' => $faker->name(),
-                    'domicilio' => $faker->streetAddress(),
-                    'categoria_carnet' => $faker->randomElement(['A', 'B', 'C']),
-                    'tipo_conductor' => $faker->randomElement(['Titular', 'Chofer']),
-                    'destino' => $faker->city(),
+            // ============================================================
+            // 5️⃣ CREAR 3 CONTROLES POLICIALES
+            // ============================================================
+            $controles = collect();
+
+            for ($i = 0; $i < 3; $i++) {
+
+                $control = ControlPolicial::create([
+                    'administrador_id' => User::where('role_id', 2)->inRandomOrder()->first()->id,
+                    'fecha'            => now()->subDays(2 - $i)->format('Y-m-d'),
+                    'hora_inicio'      => '08:00:00',
+                    'hora_fin'         => '12:00:00',
+                    'lugar'            => $faker->city(),
+                    'ruta'             => $faker->randomElement(['RN 11', 'RP 1', 'Circunvalación']),
+                    'movil_asignado'   => $faker->randomElement(['Hilux PFA', 'Ranger 4x4', 'Amarok']),
                 ]);
 
-                // Acompañante opcional
-                if ($faker->boolean(60)) {
-                    Acompaniante::create([
-                        'dni_acompaniante' => $faker->unique()->numerify('########'),
-                        'nombre_apellido' => $faker->name(),
-                        'domicilio' => $faker->streetAddress(),
-                        'tipo_acompaniante' => $faker->randomElement(['Pasajero', 'Copiloto']),
-                        'conductor_id' => $c->id,
+                $controles->push($control);
+            }
+
+            // ============================================================
+            // 6️⃣ ASIGNAR PERSONAL A CADA CONTROL
+            // ============================================================
+            foreach ($controles as $control) {
+
+                $asignados = $personal->shuffle()->take(6);
+
+                foreach ($asignados as $p) {
+                    ControlPersonal::create([
+                        'control_id'       => $control->id,
+                        'personal_id'      => $p->id,
+                        'rol_operativo_id' => $p->cargo_id,
                     ]);
+                }
+            }
+
+            // ============================================================
+            // 7️⃣ CONDUCTORES + ACOMPAÑANTES
+            // ============================================================
+            $conductores = collect();
+
+            for ($i = 1; $i <= 30; $i++) {
+
+                $c = Conductor::create([
+                    'dni_conductor'    => $faker->unique()->numerify('########'),
+                    'nombre_apellido'  => $faker->name(),
+                    'domicilio'        => $faker->streetAddress(),
+                    'categoria_carnet' => $faker->randomElement(['A', 'B', 'C']),
+                    'tipo_conductor'   => $faker->randomElement(['Titular', 'Chofer']),
+                    'destino'          => $faker->city(),
+                ]);
+
+                if ($faker->boolean(70)) {
+                    for ($k = 0; $k < rand(1, 2); $k++) {
+                        Acompaniante::create([
+                            'dni_acompaniante' => $faker->unique()->numerify('########'),
+                            'nombre_apellido'  => $faker->name(),
+                            'domicilio'        => $faker->streetAddress(),
+                            'tipo_acompaniante'=> $faker->randomElement(['Pasajero', 'Copiloto']),
+                            'conductor_id'     => $c->id,
+                        ]);
+                    }
                 }
 
                 $conductores->push($c);
             }
 
             // ============================================================
-            // 5️⃣ VEHÍCULOS + NOVEDADES
+            // 8️⃣ VEHÍCULOS + NOVEDADES — AHORA **SIEMPRE** CARGADOS POR UN OPERADOR REAL
             // ============================================================
+            foreach ($controles as $control) {
 
-            $vehiculos = collect();
+                // 1) Buscar operador REAL dentro de este control
+                $operadorReal = ControlPersonal::where('control_id', $control->id)
+                    ->whereHas('personal', function ($q) use ($cargoOperador) {
+                        $q->where('cargo_id', $cargoOperador)
+                          ->whereNotNull('user_id');
+                    })
+                    ->inRandomOrder()
+                    ->first();
 
-            foreach ($conductores as $conductor) {
+                // 2) Si no existe → crear uno automáticamente
+                if (!$operadorReal) {
 
-                $vehiculo = Vehiculo::create([
-                    'fecha_hora_control' => now()->subHours(rand(1, 12)),
-                    'marca_modelo' => $faker->randomElement(['Toyota Hilux', 'Ford Ranger', 'Fiat Palio']),
-                    'dominio' => strtoupper($faker->bothify('??###??')),
-                    'color' => $faker->safeColorName(),
-                    'conductor_id' => $conductor->id,
-                    'personal_control_id' => $personal->random()->id,
-                ]);
+                    $nuevo = Personal::create([
+                        'nombre_apellido' => $faker->name(),
+                        'legajo'          => $faker->unique()->numerify('#####'),
+                        'dni'             => $faker->unique()->numerify('########'),
+                        'jerarquia'       => 'OFICIAL',
+                        'cargo_id'        => $cargoOperador,
+                        'movil'           => 'Hilux',
+                        'user_id'         => null,
+                    ]);
 
-                // Novedad aleatoria
-                if ($faker->boolean(50)) {
-                    Novedad::create([
-                        'vehiculo_id' => $vehiculo->id,
-                        'tipo_novedad' => $faker->randomElement(['Contrabando', 'Falta de papeles', 'Acta']),
-                        'aplica' => $faker->randomElement(['Conductor', 'Acompañante', 'Vehículo']),
-                        'observaciones' => $faker->sentence(6),
+                    $user = User::create([
+                        'name'     => $nuevo->nombre_apellido,
+                        'email'    => strtolower(str_replace(' ', '.', $nuevo->nombre_apellido)) . '@operador.demo',
+                        'password' => Hash::make('password123'),
+                        'role_id'  => 3,
+                    ]);
+                    $user->assignRole('OPERADOR');
+
+                    $nuevo->update(['user_id' => $user->id]);
+
+                    $operadorReal = ControlPersonal::create([
+                        'control_id'       => $control->id,
+                        'personal_id'      => $nuevo->id,
+                        'rol_operativo_id' => $cargoOperador,
                     ]);
                 }
 
-                $vehiculos->push($vehiculo);
+                $operadorID = $operadorReal->personal_id;
+
+                // 3) GENERAR VEHÍCULOS Y NOVEDADES CARGADOS POR ESTE OPERADOR
+                foreach ($conductores->shuffle()->take(rand(5, 12)) as $c) {
+
+                    $vehiculo = Vehiculo::create([
+                        'fecha_hora_control' => now()->subMinutes(rand(10, 240)),
+                        'marca_modelo'       => $faker->randomElement(['Toyota Hilux', 'Ford Ranger', 'Fiat Palio', 'Chevrolet S10']),
+                        'dominio'            => strtoupper($faker->bothify('??###??')),
+                        'color'              => $faker->safeColorName(),
+                        'conductor_id'       => $c->id,
+                        'control_id'         => $control->id,
+                        'operador_id'        => $operadorID,
+                    ]);
+
+                    if ($faker->boolean()) {
+                        for ($n = 0; $n < rand(1, 2); $n++) {
+                            Novedad::create([
+                                'vehiculo_id'   => $vehiculo->id,
+                                'tipo_novedad'  => $faker->randomElement([
+                                    'Contrabando', 'Falta de papeles', 'Acta',
+                                    'Alcohol positivo', 'Secuestro vehicular'
+                                ]),
+                                'aplica'        => $faker->randomElement(['Conductor', 'Acompañante', 'Vehículo']),
+                                'observaciones' => $faker->sentence(12),
+                            ]);
+                        }
+                    }
+                }
             }
 
             // ============================================================
-            // 6️⃣ PRODUCTIVIDAD (OPTIMIZADA PARA EL GRÁFICO)
+            // 9️⃣ PRODUCTIVIDAD
             // ============================================================
+            foreach ($controles as $control) {
 
-            $daysBack = 15; // 15 días de historial
-
-            for ($i = $daysBack; $i >= 0; $i--) {
-
-                $fecha = now()->subDays($i)->format('Y-m-d');
-                $p = $personal->random();
-
-                Productividad::create([
-                    'personal_control_id' => $p->id,
-                    'fecha' => $fecha,
-                    'total_conductor' => rand(5, 20),
-                    'total_vehiculos' => rand(5, 15),
-                    'total_acompanante' => rand(3, 12),
-                ]);
-            }
-
-            // Registros extra por personal
-            foreach ($personal as $p) {
-
-                $extraRecords = rand(2, 4);
-
-                for ($k = 0; $k < $extraRecords; $k++) {
-
-                    $fechaRandom = now()->subDays(rand(0, $daysBack))->format('Y-m-d');
+                foreach ($control->personalAsignado as $cp) {
 
                     Productividad::create([
-                        'personal_control_id' => $p->id,
-                        'fecha' => $fechaRandom,
-                        'total_conductor' => rand(2, 15),
-                        'total_vehiculos' => rand(2, 10),
-                        'total_acompanante' => rand(1, 8),
+                        'control_personal_id' => $cp->id,
+                        'fecha'               => $control->fecha,
+                        'total_conductor'     => rand(5, 20),
+                        'total_vehiculos'     => rand(5, 15),
+                        'total_acompanante'   => rand(2, 12),
                     ]);
                 }
             }
 
-            $this->command->info('🚓 Sistema Control Vehicular poblado correctamente con productividad optimizada.');
         });
     }
 }

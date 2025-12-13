@@ -8,17 +8,26 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
-        // ADMINISTRADOR → Panel completo
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        // SUPERUSUARIO
+        if ($user->hasRole('SUPERUSUARIO')) {
+            return redirect()->route('dashboard.super');
+        }
+
+        // ADMINISTRADOR
         if ($user->hasRole('ADMINISTRADOR')) {
-            return redirect()->route('personalcontrol.index');
+            return redirect()->route('dashboard.admin');
         }
 
-        // PERSONAL DE CONTROL → Ruta asignada
-        if ($user->hasRole('CONTROL')) {
-            return redirect()->route('control.ruta');
+        // OPERADOR
+        if ($user->hasRole('OPERADOR')) {
+            return redirect()->route('dashboard.operador');
         }
 
-        // Fallback seguro
+        // fallback
         return view('dashboard');
     }
 }

@@ -3,94 +3,118 @@
 namespace App\Http\Controllers;
 
 use App\Models\Novedad;
+use App\Models\Vehiculo;
 use Illuminate\Http\Request;
 use App\Events\NovedadCreada;
 
 class NovedadController extends Controller
 {
-    /**
-     * Muestra todas las novedades en vista web.
-     */
     public function index()
     {
-        // Traer todas las novedades con su vehiculo
-        $novedades = Novedad::with('vehiculo')->get();
+        $novedades = Novedad::with('vehiculo')->latest()->get();
 
-        // Devolver vista con los datos
         return view('modules.Novedades.index', compact('novedades'));
     }
 
-    /**
-     * Muestra el formulario para crear nueva novedad
-     */
     public function create()
     {
-        // Obtener vehículos para el select
-        $vehiculos = \App\Models\Vehiculo::all();
+        $vehiculos = Vehiculo::with('conductor')->latest()->get();
 
         return view('modules.Novedades.create', compact('vehiculos'));
     }
 
-    /**
-     * Almacena una nueva novedad
-     */
     public function store(Request $request)
     {
         $data = $request->validate([
-            'vehiculo_id' => 'required|integer|exists:vehiculo,id',
-            'tipo_novedad' => 'required|string|max:100',
-            'aplica' => 'required|string|max:50',
-            'observaciones' => 'nullable|string|max:255'
+            'vehiculo_id'   => 'required|integer|exists:vehiculo,id',
+            'tipo_novedad'  => 'required|string|max:100',
+            'aplica'        => 'required|string|max:50',
+            'observaciones' => 'nullable|string|max:255',
         ]);
 
-        // Crear la novedad y guardarla
+        // Crear la novedad
         $novedad = Novedad::create($data);
-        // Disparar el evento NovedadCreada
+
+        // Cargar relaciones necesarias para la alerta
+        $novedad->load([
+            'vehiculo',
+            'vehiculo.conductor',
+            'vehiculo.control',
+        ]);
+
+        // Emitir el evento INMEDIATAMENTE (sin colas)
         event(new NovedadCreada($novedad));
 
-        return redirect()->route('novedades.index')->with('success', 'Novedad creada correctamente.');
+        return redirect()
+            ->route('novedades.index')
+            ->with('success', 'Novedad creada correctamente.');
     }
 
-    /**
-     * Muestra la novedad específica
-     */
+
     public function show(Novedad $novedad)
     {
         return view('modules.Novedades.show', compact('novedad'));
     }
 
-    /**
-     * Muestra el formulario de edición
-     */
     public function edit(Novedad $novedad)
     {
-        $vehiculos = \App\Models\Vehiculo::all();
+        $vehiculos = Vehiculo::all();
+
         return view('modules.Novedades.edit', compact('novedad', 'vehiculos'));
     }
 
-    /**
-     * Actualiza la novedad
-     */
     public function update(Request $request, Novedad $novedad)
     {
         $data = $request->validate([
-            'vehiculo_id' => 'required|integer|exists:vehiculo,id',
-            'tipo_novedad' => 'required|string|max:100',
-            'aplica' => 'required|string|max:50',
-            'observaciones' => 'nullable|string|max:255'
+            'vehiculo_id'   => 'required|integer|exists:vehiculo,id',
+            'tipo_novedad'  => 'required|string|max:100',
+            'aplica'        => 'required|string|max:50',
+            'observaciones' => 'nullable|string|max:255',
         ]);
 
         $novedad->update($data);
 
-        return redirect()->route('novedades.index')->with('success', 'Novedad actualizada correctamente.');
+        return redirect()
+            ->route('novedades.index')
+            ->with('success', 'Novedad actualizada correctamente.');
     }
 
-    /**
-     * Elimina una novedad
-     */
     public function destroy(Novedad $novedad)
     {
         $novedad->delete();
-        return redirect()->route('novedades.index')->with('success', 'Novedad eliminada correctamente.');
+
+        return redirect()
+            ->route('novedades.index')
+            ->with('success', 'Novedad eliminada correctamente.');
     }
+
+    // ----------------------------------------------------------
+    // REGISTRAR NOVEDAD DESDE OPERADOR
+    // ----------------------------------------------------------
+    public function storeOperador(Request $request)
+    {
+        $data = $request->validate([
+            'vehiculo_id'   => 'required|exists:vehiculo,id',
+            'tipo_novedad'  => 'required|string|max:255',
+            'aplica'        => 'nullable|string|max:255',
+            'observaciones' => 'nullable|string',
+            'control_id'    => 'required|exists:controles_policiales,id',
+        ]);
+
+        // Crear novedad
+        $novedad = Novedad::create([
+            'vehiculo_id'   => $data['vehiculo_id'],
+            'tipo_novedad'  => $data['tipo_novedad'],
+            'aplica'        => $data['aplica'],
+            'observaciones' => $data['observaciones'],
+        ]);
+
+        // Disparar evento en tiempo real
+        broadcast(new NovedadCreada($novedad))->toOthers();
+
+        return redirect()
+            ->route('control.operador.show', $data['control_id'])
+            ->with('success', 'Novedad registrada correctamente.');
+    }
+
 }
