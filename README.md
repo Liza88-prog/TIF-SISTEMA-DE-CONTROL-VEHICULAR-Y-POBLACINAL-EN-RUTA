@@ -124,56 +124,50 @@ Editar conexión MySQL en .env
 ### 4️⃣ Migraciones + seeders
 php artisan migrate --seed
 
-6. 	Iniciar servidor:
+### 5️⃣ Iniciar servidor
+composer run dev 
+➡ http://localhost:8000/
 
-php artisan serve
+---
 
+# 🧩 Arquitectura del Sistema
 
-## Acceder desde el navegador
+app/ → Modelos, controladores, eventos  
+resources/views/ → Vistas Blade  
+routes/web.php → Rutas  
+public/js/app.js → Echo + Reverb  
+database/migrations → Tablas  
+database/seeders → Roles, usuarios y datos base  
+README.md → Documentación
 
-## Testing e integración continua
-• 	Las pruebas automatizadas se ejecutan con PHPUnit.
-• 	El pipeline CI/CD 
-• 	Se utiliza SQLite en memoria para pruebas en entorno CI.
-• 	Validación automática en cada push o pull request a  o .
+---
 
-## Estructura del repositorio
+# 🛡 Seguridad
 
-├── app/               # Lógica de negocio (Modelos, Controladores)
-├── resources/views/   # Vistas Blade
-├── routes/web.php     # Rutas del sistema
-├── tests/             # Pruebas automatizadas
-├── .env.example       # Variables de entorno de ejemplo
-├── .github/workflows/ci.yml  # Pipeline CI
-├── docs/              # Evidencias (capturas, métricas, tableros)
-└── README.md
+✔ Validación completa  
+✔ CSRF habilitado  
+✔ Roles Spatie  
+✔ Filtrado de inputs  
+✔ Restricción por vistas y rutas  
 
-## Seguridad y buenas prácticas
-• 	Validación de formularios y sanitización de entradas.
-• 	Protección CSRF en todos los formularios.
-• 	Manejo seguro de credenciales mediante .
-• 	Estilo de código validado con PHP_CodeSniffer (PSR-12).
-• 	Commits con convención 
+---
 
-## Mejoras futuras
-• 	Integración real con WhatsApp API.
-• 	Despliegue en contenedores Docker.
-• 	Reportes analíticos avanzados por agente y jornada.
-• 	Implementación de tests E2E y cobertura extendida.
+# 🔮 Mejoras Futuras
 
+- Reportes avanzados
+- Dashboards en tiempo real
+- Sincronización offline→online
+- Aplicación PWA
+- Infracciones digitalizadas
 
- ## Enlaces útiles
-[Repositorio GitHub](https://github.com/Liza88-prog/Trabajo-Integrador-Final/actions/workflows/ci.yml)
+---
 
-[pulls requests](https://github.com/Liza88-prog/Trabajo-Integrador-Final/pulls)
+# 🔗 Enlaces
 
-[test] (https://github.com/Liza88-prog/Trabajo-Integrador-Final/actions/runs/19278106984/job/55122726655)
+Repositorio: https://github.com/Liza88-prog/Trabajo-Integrador-Final  
+Pull Requests: https://github.com/Liza88-prog/Trabajo-Integrador-Final/pulls  
+Actions: https://github.com/Liza88-prog/Trabajo-Integrador-Final/actions  
 
+---
 
-
-
-## Lecciones aprendidas
-• 	Aplicación práctica de Scrum en un entorno individual.
-• 	Automatización de pruebas y validación continua con GitHub Actions.
-• 	Importancia de la trazabilidad, documentación y control de versiones en proyectos reales.
-
+# 🎓 Lecciones aprendidas
